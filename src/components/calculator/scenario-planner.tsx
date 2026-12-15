@@ -35,6 +35,9 @@ export function ScenarioPlanner() {
   const { course, calculations } = useCourse();
   const [scenarios, setScenarios] = React.useState<ScenarioConfig[]>(DEFAULT_SCENARIOS);
   const [activeScenario, setActiveScenario] = React.useState(1); // Expected
+  const [hypotheticalInputDrafts, setHypotheticalInputDrafts] = React.useState<
+    Record<string, { expectedScore: string; pointsPossible: string }>
+  >({});
 
   const { weightedPointsEarned, remainingWeight } = calculations;
 
@@ -53,12 +56,19 @@ export function ScenarioPlanner() {
       categoryId: firstCategory.id,
       name: "Future Assignment",
       pointsPossible: 100,
-      expectedScore: scenarios[scenarioIndex].expectedAverage,
+      expectedScore: 0,
     };
 
     updateScenario(scenarioIndex, {
       hypotheticals: [...scenarios[scenarioIndex].hypotheticals, newHypo],
     });
+    setHypotheticalInputDrafts((drafts) => ({
+      ...drafts,
+      [newHypo.id]: {
+        expectedScore: String(newHypo.expectedScore),
+        pointsPossible: String(newHypo.pointsPossible),
+      },
+    }));
   };
 
   const updateHypothetical = (
@@ -78,6 +88,11 @@ export function ScenarioPlanner() {
     const scenario = scenarios[scenarioIndex];
     updateScenario(scenarioIndex, {
       hypotheticals: scenario.hypotheticals.filter((h) => h.id !== hypoId),
+    });
+    setHypotheticalInputDrafts((drafts) => {
+      const remaining = { ...drafts };
+      delete remaining[hypoId];
+      return remaining;
     });
   };
 
@@ -213,26 +228,66 @@ export function ScenarioPlanner() {
 
                     <Input
                       type="number"
-                      value={hypo.expectedScore}
-                      onChange={(e) =>
-                        updateHypothetical(activeScenario, hypo.id, {
-                          expectedScore: parseFloat(e.target.value) || 0,
-                        })
-                      }
+                      value={hypotheticalInputDrafts[hypo.id]?.expectedScore ?? String(hypo.expectedScore)}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setHypotheticalInputDrafts((drafts) => ({
+                          ...drafts,
+                          [hypo.id]: {
+                            expectedScore: value,
+                            pointsPossible: drafts[hypo.id]?.pointsPossible ?? String(hypo.pointsPossible),
+                          },
+                        }));
+                      }}
+                      onBlur={(e) => {
+                        const value = e.currentTarget.value;
+                        const score = parseFloat(value);
+                        if (value !== "" && Number.isFinite(score) && score >= 0) {
+                          updateHypothetical(activeScenario, hypo.id, { expectedScore: score });
+                          return;
+                        }
+                        setHypotheticalInputDrafts((drafts) => ({
+                          ...drafts,
+                          [hypo.id]: {
+                            expectedScore: String(hypo.expectedScore),
+                            pointsPossible: drafts[hypo.id]?.pointsPossible ?? String(hypo.pointsPossible),
+                          },
+                        }));
+                      }}
                       className="h-8 w-16 text-xs text-right"
-                      placeholder="Score"
+                      placeholder={String(hypo.expectedScore)}
                     />
                     <span className="text-xs text-muted-foreground">/</span>
                     <Input
                       type="number"
-                      value={hypo.pointsPossible}
-                      onChange={(e) =>
-                        updateHypothetical(activeScenario, hypo.id, {
-                          pointsPossible: parseFloat(e.target.value) || 100,
-                        })
-                      }
+                      value={hypotheticalInputDrafts[hypo.id]?.pointsPossible ?? String(hypo.pointsPossible)}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        setHypotheticalInputDrafts((drafts) => ({
+                          ...drafts,
+                          [hypo.id]: {
+                            expectedScore: drafts[hypo.id]?.expectedScore ?? String(hypo.expectedScore),
+                            pointsPossible: value,
+                          },
+                        }));
+                      }}
+                      onBlur={(e) => {
+                        const value = e.currentTarget.value;
+                        const pointsPossible = parseFloat(value);
+                        if (value !== "" && Number.isFinite(pointsPossible) && pointsPossible > 0) {
+                          updateHypothetical(activeScenario, hypo.id, { pointsPossible });
+                          return;
+                        }
+                        setHypotheticalInputDrafts((drafts) => ({
+                          ...drafts,
+                          [hypo.id]: {
+                            expectedScore: drafts[hypo.id]?.expectedScore ?? String(hypo.expectedScore),
+                            pointsPossible: String(hypo.pointsPossible),
+                          },
+                        }));
+                      }}
                       className="h-8 w-16 text-xs text-right"
-                      placeholder="Max"
+                      placeholder={String(hypo.pointsPossible)}
                     />
 
                     <Button

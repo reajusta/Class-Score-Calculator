@@ -234,7 +234,7 @@ function AssignmentRow({ assignment, categoryId, notCounted = false }: Assignmen
           onChange={(e) => setPossibleValue(e.target.value)}
           onBlur={handlePossibleBlur}
           className="h-9 text-right tabular-nums"
-          placeholder="100"
+          placeholder={assignment.pointsPossible.toString()}
         />
       </div>
 
