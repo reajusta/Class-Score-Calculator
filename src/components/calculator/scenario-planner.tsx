@@ -42,9 +42,22 @@ export function ScenarioPlanner() {
   const { weightedPointsEarned, remainingWeight } = calculations;
 
   const updateScenario = (index: number, updates: Partial<ScenarioConfig>) => {
-    setScenarios((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, ...updates } : s))
-    );
+    setScenarios((prev) => {
+      const averageDelta = updates.expectedAverage === undefined
+        ? 0
+        : updates.expectedAverage - prev[index].expectedAverage;
+
+      return prev.map((scenario, i) => ({
+        ...scenario,
+        ...(i === index ? updates : {}),
+        ...(updates.hypotheticals !== undefined
+          ? { hypotheticals: updates.hypotheticals }
+          : {}),
+        ...(i !== index && averageDelta !== 0
+          ? { expectedAverage: Math.max(0, Math.min(100, scenario.expectedAverage + averageDelta)) }
+          : {}),
+      }));
+    });
   };
 
   const addHypothetical = (scenarioIndex: number) => {
@@ -160,7 +173,7 @@ export function ScenarioPlanner() {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label htmlFor={`avg-${activeScenario}`} className="text-sm">
-                Expected Average on Remaining Work
+                {scenarios[activeScenario].name} Average on Remaining Work
               </Label>
               <span className="text-sm font-medium tabular-nums">
                 {scenarios[activeScenario].expectedAverage}%

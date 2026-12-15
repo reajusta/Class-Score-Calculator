@@ -50,7 +50,6 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { AssignmentTable } from "./assignment-table";
-import { WeightStatusBar } from "./weight-status-bar";
 import { DropPolicyControl } from "./drop-policy-control";
 import { restrictToVerticalAxis, restrictToParentVertically } from "./dnd-modifiers";
 import type { Category } from "@/types/course";
@@ -115,9 +114,6 @@ export function CategoryEditor() {
 
   return (
     <div className="space-y-4">
-      {/* Weight Status */}
-      {course.gradingMode === "categoryWeighted" && <WeightStatusBar />}
-
       {/* Category List */}
       <div className="space-y-3">
         {course.categories.length === 0 ? (

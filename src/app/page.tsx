@@ -53,8 +53,8 @@ function Calculator() {
           {/* Right Column - Results and Charts */}
           <div className="lg:col-span-3 space-y-6">
             <ResultsSummary />
-            <ScenarioPlanner />
             <ProgressDonut />
+            <ScenarioPlanner />
             <CategoryBarChart />
           </div>
         </div>

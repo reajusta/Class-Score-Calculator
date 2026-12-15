@@ -26,6 +26,7 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Plus, Trash2, Settings, X } from "lucide-react";
 import { CourseSetupCard } from "@/components/calculator/course-setup-card";
+import { WeightStatusBar } from "@/components/calculator/weight-status-bar";
 
 export function CourseSelector() {
   const { course, courseList, createCourse, switchCourse, deleteCourse } = useCourse();
@@ -161,6 +162,12 @@ export function CourseSelector() {
           </AlertDialog>
         </div>
 
+        {course.gradingMode === "categoryWeighted" && (
+          <div className="mt-3">
+            <WeightStatusBar />
+          </div>
+        )}
+
         {/* Create Course Form */}
         {isCreating && (
           <div className="mt-4 p-3 border rounded-lg bg-muted/50 space-y-3">
@@ -198,11 +205,6 @@ export function CourseSelector() {
             </div>
           </div>
         )}
-
-        {/* Course Count */}
-        <p className="text-xs text-muted-foreground mt-2">
-          {courseList.length} course{courseList.length !== 1 ? "s" : ""} saved
-        </p>
 
         {settingsMounted && (
           <div

@@ -18,7 +18,7 @@ export function WeightStatusBar() {
   return (
     <div
       className={cn(
-        "p-3 rounded-lg border",
+        "p-2 rounded-lg border",
         weightsValid && "bg-green-500/10 border-green-500/30",
         isUnder && "bg-amber-500/10 border-amber-500/30",
         isOver && "bg-red-500/10 border-red-500/30"
@@ -26,27 +26,27 @@ export function WeightStatusBar() {
       role="status"
       aria-live="polite"
     >
-      <div className="flex items-center justify-between gap-4 mb-2">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex items-center gap-1.5">
           {weightsValid ? (
-            <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
+            <CheckCircle2 className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
           ) : isOver ? (
-            <AlertTriangle className="h-4 w-4 text-red-600 dark:text-red-400" />
+            <AlertTriangle className="h-3.5 w-3.5 text-red-600 dark:text-red-400" />
           ) : (
-            <Scale className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+            <Scale className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
           )}
-          <span className="text-sm font-medium">
+          <span className="text-xs font-medium">
             Category Weights: {totalWeight.toFixed(1)}%
           </span>
         </div>
 
         {!weightsValid && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Button
               variant="outline"
               size="sm"
               onClick={distributeWeightsEvenly}
-              className="h-7 text-xs"
+              className="h-6 px-2 text-[10px]"
             >
               Distribute Evenly
             </Button>
@@ -54,7 +54,7 @@ export function WeightStatusBar() {
               variant="outline"
               size="sm"
               onClick={normalizeWeights}
-              className="h-7 text-xs"
+              className="h-6 px-2 text-[10px]"
             >
               Normalize to 100%
             </Button>
@@ -65,7 +65,7 @@ export function WeightStatusBar() {
       <Progress
         value={Math.min(totalWeight, 100)}
         className={cn(
-          "h-2",
+          "h-1.5",
           weightsValid && "[&>div]:bg-green-500",
           isUnder && "[&>div]:bg-amber-500",
           isOver && "[&>div]:bg-red-500"
@@ -73,7 +73,7 @@ export function WeightStatusBar() {
       />
 
       {!weightsValid && (
-        <p className="text-xs mt-2 text-muted-foreground">
+        <p className="text-[11px] mt-1 text-muted-foreground">
           {isUnder
             ? `${difference.toFixed(1)}% unallocated. Add more weight or normalize.`
             : `${Math.abs(difference).toFixed(1)}% over 100%. Reduce weights or normalize.`}
