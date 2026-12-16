@@ -98,7 +98,7 @@ export function ResultsSummary() {
       <Card>
         <CardContent className="pt-4 pb-3">
           <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-muted-foreground">
+            <span className="text-sm font-medium text-foreground">
               Average across courses
             </span>
             <span

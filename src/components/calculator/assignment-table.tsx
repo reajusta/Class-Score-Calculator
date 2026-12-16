@@ -59,16 +59,6 @@ export function AssignmentTable({ category }: AssignmentTableProps) {
 
   return (
     <div className="space-y-2">
-      {/* Desktop Table Header */}
-      <div className="hidden md:grid md:grid-cols-[1fr,100px,100px,80px,120px,80px] gap-2 px-2 text-xs font-medium text-muted-foreground uppercase tracking-wide">
-        <div>Assignment</div>
-        <div className="text-right">Score</div>
-        <div className="text-right">Out of</div>
-        <div className="text-right">%</div>
-        <div>Status</div>
-        <div></div>
-      </div>
-
       {/* Assignment Rows */}
       {category.assignments.map((assignment) => (
         <AssignmentRow
@@ -180,7 +170,7 @@ function AssignmentRow({ assignment, categoryId, notCounted = false }: Assignmen
     >
       {/* Assignment Name */}
       <div className="space-y-1">
-        <Label htmlFor={`name-${assignment.id}`} className="md:sr-only text-xs text-muted-foreground">
+        <Label htmlFor={`name-${assignment.id}`} className="sr-only">
           Name
         </Label>
         <Input
@@ -200,7 +190,7 @@ function AssignmentRow({ assignment, categoryId, notCounted = false }: Assignmen
 
       {/* Score Earned */}
       <div className="space-y-1">
-        <Label htmlFor={`score-${assignment.id}`} className="md:sr-only text-xs text-muted-foreground">
+        <Label htmlFor={`score-${assignment.id}`} className="sr-only">
           Score
         </Label>
         <Input
@@ -222,7 +212,7 @@ function AssignmentRow({ assignment, categoryId, notCounted = false }: Assignmen
 
       {/* Points Possible */}
       <div className="space-y-1">
-        <Label htmlFor={`possible-${assignment.id}`} className="md:sr-only text-xs text-muted-foreground">
+        <Label htmlFor={`possible-${assignment.id}`} className="sr-only">
           Out of
         </Label>
         <Input
@@ -240,7 +230,6 @@ function AssignmentRow({ assignment, categoryId, notCounted = false }: Assignmen
 
       {/* Percentage */}
       <div className="flex items-center justify-end md:justify-end">
-        <span className="md:hidden text-xs text-muted-foreground mr-2">%:</span>
         {percentage !== null ? (
           <Badge
             variant={
@@ -263,7 +252,7 @@ function AssignmentRow({ assignment, categoryId, notCounted = false }: Assignmen
 
       {/* Status */}
       <div className="space-y-1">
-        <Label htmlFor={`status-${assignment.id}`} className="md:sr-only text-xs text-muted-foreground">
+        <Label htmlFor={`status-${assignment.id}`} className="sr-only">
           Status
         </Label>
         <Select

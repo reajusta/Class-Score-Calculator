@@ -347,10 +347,9 @@ function CategoryCard({ category }: { category: Category }) {
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Category</AlertDialogTitle>
+                  <AlertDialogTitle className="sr-only">Delete Category</AlertDialogTitle>
                   <AlertDialogDescription>
-                    Are you sure you want to delete &quot;{category.name}&quot;? This will also delete
-                    all {category.assignments.length} assignment(s) in this category.
+                    Are you sure you want to delete &quot;{category.name}&quot;?
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

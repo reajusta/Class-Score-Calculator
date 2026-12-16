@@ -28,12 +28,20 @@ const COLORS = [
 ];
 
 export function ProgressDonut() {
-  const { calculations } = useCourse();
-  const { completedWeight, remainingWeight } = calculations;
+  const { course, calculations } = useCourse();
+  const { completedWeight, weightedPointsEarned, currentGrade } = calculations;
+
+  const completed = Math.max(0, Math.min(completedWeight, 100));
+  const earned = course.gradingMode === "pointsBased"
+    ? completed * Math.max(0, Math.min(currentGrade ?? 0, 100)) / 100
+    : Math.max(0, Math.min(weightedPointsEarned, completed));
+  const missed = completed - earned;
+  const remaining = 100 - completed;
 
   const data = [
-    { name: "Completed", value: completedWeight, color: "hsl(142, 71%, 45%)" },
-    { name: "Remaining", value: remainingWeight, color: "hsl(var(--muted))" },
+    { name: "Earned", value: earned, color: "hsl(142, 71%, 45%)" },
+    { name: "Missed", value: missed, color: "hsl(0, 84%, 60%)" },
+    { name: "Remaining", value: remaining, color: "hsl(var(--muted-foreground))" },
   ];
 
   return (
@@ -45,15 +53,15 @@ export function ProgressDonut() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-48 relative">
+        <div className="h-44 relative">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={data}
                 cx="50%"
                 cy="50%"
-                innerRadius={50}
-                outerRadius={70}
+                innerRadius={42}
+                outerRadius={60}
                 paddingAngle={2}
                 dataKey="value"
                 startAngle={90}
@@ -77,26 +85,30 @@ export function ProgressDonut() {
           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
             <div className="text-center">
               <div className="text-2xl font-bold tabular-nums">
-                {completedWeight.toFixed(0)}%
+                {completed.toFixed(0)}%
               </div>
               <div className="text-xs text-muted-foreground">Complete</div>
             </div>
           </div>
         </div>
         {/* Legend */}
-        <div className="flex justify-center gap-6 mt-2 text-sm">
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-2 text-xs">
           <div className="flex items-center gap-2">
             <div className="w-3 h-3 rounded-full bg-green-500" />
-            <span>Completed ({completedWeight.toFixed(1)}%)</span>
+            <span>Earned ({earned.toFixed(1)}%)</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full bg-muted" />
-            <span>Remaining ({remainingWeight.toFixed(1)}%)</span>
+            <div className="w-3 h-3 rounded-full bg-red-500" />
+            <span>Missed ({missed.toFixed(1)}%)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-muted-foreground" />
+            <span>Remaining ({remaining.toFixed(1)}%)</span>
           </div>
         </div>
         {/* Text summary for accessibility */}
         <p className="sr-only">
-          {completedWeight.toFixed(1)}% of course completed, {remainingWeight.toFixed(1)}% remaining.
+          {earned.toFixed(1)}% earned, {missed.toFixed(1)}% missed on completed work, and {remaining.toFixed(1)}% remaining.
         </p>
       </CardContent>
     </Card>
@@ -131,12 +143,12 @@ export function CategoryBarChart() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-64">
+        <div className="h-48">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
               layout="vertical"
-              margin={{ top: 5, right: 30, left: 20, bottom: 5 }}
+              margin={{ top: 4, right: 8, left: 0, bottom: 4 }}
             >
               <XAxis
                 type="number"
@@ -146,8 +158,8 @@ export function CategoryBarChart() {
               <YAxis
                 type="category"
                 dataKey="name"
-                width={80}
-                tick={{ fontSize: 12 }}
+                width={64}
+                tick={{ fontSize: 10 }}
               />
               <Tooltip
                 content={({ active, payload }) => {

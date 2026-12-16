@@ -8,8 +8,13 @@ import { ResultsSummary } from "@/components/calculator/results-summary";
 import { ProgressDonut, CategoryBarChart } from "@/components/charts/grade-charts";
 import { ScenarioPlanner } from "@/components/calculator/scenario-planner";
 import { CourseSelector } from "@/components/calculator/course-selector";
+import { useCourse } from "@/hooks/use-course";
 
 function Calculator() {
+  const { course } = useCourse();
+  const showCategoryContributions =
+    course.gradingMode === "categoryWeighted" && course.categories.length > 0;
+
   // Initialize theme from system preference (runs only on client)
   const [theme, setTheme] = React.useState<"light" | "dark" | null>(null);
   const [mounted, setMounted] = React.useState(false);
@@ -53,9 +58,11 @@ function Calculator() {
           {/* Right Column - Results and Charts */}
           <div className="lg:col-span-3 space-y-6">
             <ResultsSummary />
-            <ProgressDonut />
+            <div className={showCategoryContributions ? "grid grid-cols-1 xl:grid-cols-2 gap-6" : "space-y-6"}>
+              <ProgressDonut />
+              {showCategoryContributions && <CategoryBarChart />}
+            </div>
             <ScenarioPlanner />
-            <CategoryBarChart />
           </div>
         </div>
       </main>
