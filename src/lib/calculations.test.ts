@@ -402,13 +402,13 @@ describe('Weights above 100%', () => {
     
     const result = validateCategoryWeights(categories);
     
-    expect(result.isValid).toBe(false);
+    expect(result.isValid).toBe(true);
     expect(result.totalWeight).toBe(110);
     expect(result.difference).toBe(-10);
-    expect(result.message).toContain('over 100%');
+    expect(result.message).toContain('at least 100%');
   });
 
-  it('marks weights as invalid in course calculation', () => {
+  it('marks weights as valid in course calculation', () => {
     const categories: Category[] = [
       createCategory({ weight: 60, assignments: [createAssignment()] }),
       createCategory({ id: 'c2', weight: 50, assignments: [createAssignment({ id: 'a2' })] }),
@@ -416,7 +416,7 @@ describe('Weights above 100%', () => {
     
     const result = calculateCourseGrade(createCourse({ categories }));
     
-    expect(result.weightsValid).toBe(false);
+    expect(result.weightsValid).toBe(true);
     expect(result.totalWeight).toBe(110);
   });
 });

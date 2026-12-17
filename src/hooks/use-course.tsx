@@ -34,8 +34,6 @@ type CourseAction =
   | { type: "UPDATE_ASSIGNMENT"; categoryId: string; assignmentId: string; updates: Partial<Assignment> }
   | { type: "DELETE_ASSIGNMENT"; categoryId: string; assignmentId: string }
   | { type: "DUPLICATE_ASSIGNMENT"; categoryId: string; assignmentId: string }
-  | { type: "DISTRIBUTE_WEIGHTS_EVENLY" }
-  | { type: "NORMALIZE_WEIGHTS" }
   | { type: "RESET_COURSE" };
 
 // ============================================================================
@@ -168,32 +166,6 @@ function courseReducer(state: Course, action: CourseAction): Course {
       };
     }
 
-    case "DISTRIBUTE_WEIGHTS_EVENLY": {
-      if (state.categories.length === 0) return state;
-      const evenWeight = 100 / state.categories.length;
-      return {
-        ...state,
-        categories: state.categories.map((cat) => ({ ...cat, weight: evenWeight })),
-        updatedAt: now,
-      };
-    }
-
-    case "NORMALIZE_WEIGHTS": {
-      const totalWeight = state.categories.reduce((sum, cat) => sum + cat.weight, 0);
-      if (totalWeight === 0) {
-        return courseReducer(state, { type: "DISTRIBUTE_WEIGHTS_EVENLY" });
-      }
-      const factor = 100 / totalWeight;
-      return {
-        ...state,
-        categories: state.categories.map((cat) => ({
-          ...cat,
-          weight: cat.weight * factor,
-        })),
-        updatedAt: now,
-      };
-    }
-
     case "RESET_COURSE":
       return {
         ...state,
@@ -250,8 +222,6 @@ interface CourseContextValue {
   updateAssignment: (categoryId: string, assignmentId: string, updates: Partial<Assignment>) => void;
   deleteAssignment: (categoryId: string, assignmentId: string) => void;
   duplicateAssignment: (categoryId: string, assignmentId: string) => void;
-  distributeWeightsEvenly: () => void;
-  normalizeWeights: () => void;
   resetCourse: () => void;
   setGradingMode: (mode: GradingMode) => void;
   setTargetGrade: (target: number) => void;
@@ -555,8 +525,6 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: "DELETE_ASSIGNMENT", categoryId, assignmentId }),
       duplicateAssignment: (categoryId, assignmentId) =>
         dispatch({ type: "DUPLICATE_ASSIGNMENT", categoryId, assignmentId }),
-      distributeWeightsEvenly: () => dispatch({ type: "DISTRIBUTE_WEIGHTS_EVENLY" }),
-      normalizeWeights: () => dispatch({ type: "NORMALIZE_WEIGHTS" }),
       resetCourse: () => dispatch({ type: "RESET_COURSE" }),
       setGradingMode: (mode) => dispatch({ type: "UPDATE_COURSE", updates: { gradingMode: mode } }),
       setTargetGrade: (target) =>

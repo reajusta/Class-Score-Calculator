@@ -29,7 +29,7 @@ export type DropPolicy =
 export interface Category {
   id: string;
   name: string;
-  /** Weight as percentage (0-100) of final course grade */
+  /** Weight as a percentage of the final course grade; can exceed 100 for extra credit. */
   weight: number;
   assignments: Assignment[];
   order: number;

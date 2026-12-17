@@ -49,7 +49,7 @@ export interface CalculationResult {
   worstCaseGrade: number;
   /** Breakdown by category */
   categoryBreakdown: CategoryResult[];
-  /** Whether category weights sum to exactly 100 */
+  /** Whether category weights cover at least 100% */
   weightsValid: boolean;
   /** Total of all category weights */
   totalWeight: number;

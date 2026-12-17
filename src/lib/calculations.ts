@@ -619,22 +619,20 @@ export function calculateScenarioResult(
 // ============================================================================
 
 /**
- * Validate that category weights sum to 100%.
+ * Validate that category weights cover at least 100%.
  */
 export function validateCategoryWeights(categories: Category[]): WeightValidationResult {
   const totalWeight = categories.reduce((sum, cat) => sum + cat.weight, 0);
   const difference = 100 - totalWeight;
   
   // Allow small floating point tolerance
-  const isValid = Math.abs(difference) < 0.01;
+  const isValid = difference <= 0.01;
   
   let message: string;
-  if (isValid) {
-    message = 'Weights sum to 100%.';
-  } else if (difference > 0) {
+  if (difference > 0.01) {
     message = `${difference.toFixed(2)}% unallocated.`;
   } else {
-    message = `${Math.abs(difference).toFixed(2)}% over 100%.`;
+    message = 'Weights cover at least 100%.';
   }
   
   return {

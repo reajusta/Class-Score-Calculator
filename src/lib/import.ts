@@ -38,7 +38,7 @@ const DropPolicySchema = z.discriminatedUnion("type", [
 const CategorySchema = z.object({
   id: z.string().optional(),
   name: z.string().min(1, "Category name is required"),
-  weight: z.number().min(0, "Weight cannot be negative").max(200, "Weight cannot exceed 200%"),
+  weight: z.number().min(0, "Weight cannot be negative"),
   assignments: z.array(AssignmentSchema),
   order: z.number().optional(),
   dropPolicy: DropPolicySchema.optional(),

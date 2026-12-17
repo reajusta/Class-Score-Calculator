@@ -178,7 +178,6 @@ export function CategoryEditor() {
                   id="new-category-weight"
                   type="number"
                   min={0}
-                  max={100}
                   placeholder="%"
                   value={newCategoryWeight}
                   onChange={(e) => setNewCategoryWeight(e.target.value)}
@@ -310,7 +309,6 @@ function CategoryCard({ category }: { category: Category }) {
                   <Input
                     type="number"
                     min={0}
-                    max={100}
                     value={weightValue}
                     onChange={(e) => setWeightValue(e.target.value)}
                     onBlur={handleWeightBlur}
