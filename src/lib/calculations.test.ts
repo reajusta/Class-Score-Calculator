@@ -159,8 +159,8 @@ describe('Multiple categories with different weights', () => {
     
     expect(weightedPointsEarned).toBe(38);
     expect(completedWeight).toBe(45);
-    // 38 / 45 * 100 = 84.4444...
-    expect(currentGrade).toBeCloseTo(84.4444, 4);
+    // Weighted points are already on the course's 100-point scale.
+    expect(currentGrade).toBe(38);
   });
 });
 
@@ -382,10 +382,10 @@ describe('Weights below 100%', () => {
     
     const result = calculateCourseGrade(createCourse({ categories }));
     
-    // Should still work, just with 40% completed
+    // Current grade stays on the course's 100-point scale.
     expect(result.weightedPointsEarned).toBe(32); // 80% * 40
     expect(result.completedWeight).toBe(40);
-    expect(result.currentGrade).toBe(80);
+    expect(result.currentGrade).toBe(32);
   });
 });
 
@@ -796,7 +796,7 @@ describe('Full course calculation', () => {
     expect(result.weightedPointsEarned).toBe(38);
     expect(result.completedWeight).toBe(45);
     expect(result.remainingWeight).toBe(55);
-    expect(result.currentGrade).toBeCloseTo(84.44, 2);
+    expect(result.currentGrade).toBe(38);
     expect(result.weightsValid).toBe(true);
     
     // Required to reach 85: (85 - 38) / 55 * 100 = 85.45%

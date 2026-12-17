@@ -155,9 +155,10 @@ export function calculateCompletedWeight(categories: Category[]): number {
 }
 
 /**
- * Calculate the current normalized grade based only on completed work.
+ * Calculate weighted points earned toward the course grade.
  * 
- * Formula: weightedPointsEarned / completedWeight * 100
+ * Category contributions are already expressed on the course's 100-point scale.
+ * Keeping that scale lets extra-credit weights raise the grade above 100%.
  * 
  * Returns null if no work is completed.
  */
@@ -168,7 +169,7 @@ export function calculateCurrentGrade(
   if (completedWeight === 0) {
     return null;
   }
-  return (weightedPointsEarned / completedWeight) * 100;
+  return weightedPointsEarned;
 }
 
 // ============================================================================
@@ -602,7 +603,8 @@ export function calculateScenarioResult(
     (sum, r) => sum + (r.gradedCount > 0 ? r.weight : 0),
     0
   );
-  const remainingWeight = 100 - completedWeight;
+  const totalWeight = categoryResults.reduce((sum, result) => sum + result.weight, 0);
+  const remainingWeight = Math.max(0, Math.max(100, totalWeight) - completedWeight);
   
   // Apply expected average to remaining weight
   const projectedGrade = calculateProjectedGrade(weightedEarned, remainingWeight, expectedAverage);
@@ -711,7 +713,7 @@ export function calculateCourseGrade(course: Course): CalculationResult {
   // Category-weighted mode
   const weightedPointsEarned = calculateWeightedPointsEarned(course.categories);
   const completedWeight = calculateCompletedWeight(course.categories);
-  const remainingWeight = 100 - completedWeight;
+  const remainingWeight = Math.max(0, Math.max(100, weightValidation.totalWeight) - completedWeight);
   const currentGrade = calculateCurrentGrade(weightedPointsEarned, completedWeight);
   
   const { average, status } = calculateRequiredAverage(

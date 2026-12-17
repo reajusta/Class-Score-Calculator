@@ -35,9 +35,9 @@ export interface CalculationResult {
   currentGrade: number | null;
   /** Weighted points earned toward final grade */
   weightedPointsEarned: number;
-  /** Percentage of course weight completed (0-100) */
+  /** Completed category weight; may exceed 100% when extra-credit weights are used */
   completedWeight: number;
-  /** Remaining course weight (0-100) */
+  /** Remaining possible course weight, including extra-credit weight */
   remainingWeight: number;
   /** Required average on remaining work to hit target */
   requiredAverage: number | null;

@@ -133,7 +133,7 @@ export function ResultsSummary() {
             <span className="text-2xl text-muted-foreground">%</span>
           </div>
           <p className="text-sm text-muted-foreground mt-2">
-            Based on {completedWeight.toFixed(1)}% of coursework completed
+            Weighted points earned on a 100-point course scale
           </p>
         </CardContent>
       </Card>
