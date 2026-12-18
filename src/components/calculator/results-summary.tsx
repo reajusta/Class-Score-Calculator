@@ -17,7 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 
 export function ResultsSummary() {
-  const { calculations, course, overallAverage } = useCourse();
+  const { calculations, course } = useCourse();
 
   const {
     currentGrade,
@@ -36,8 +36,6 @@ export function ResultsSummary() {
       case "secured":
         return {
           color: "text-green-600 dark:text-green-400",
-          bgColor: "bg-green-500/10",
-          borderColor: "border-green-500/30",
           icon: CheckCircle2,
           label: "Target Secured",
           description: "You've already achieved your target grade!",
@@ -45,8 +43,6 @@ export function ResultsSummary() {
       case "achievable":
         return {
           color: "text-green-600 dark:text-green-400",
-          bgColor: "bg-green-500/10",
-          borderColor: "border-green-500/30",
           icon: TrendingUp,
           label: "Achievable",
           description: "Your target is within comfortable reach.",
@@ -54,8 +50,6 @@ export function ResultsSummary() {
       case "difficult":
         return {
           color: "text-amber-600 dark:text-amber-400",
-          bgColor: "bg-amber-500/10",
-          borderColor: "border-amber-500/30",
           icon: AlertTriangle,
           label: "Challenging",
           description: "Possible, but requires strong performance.",
@@ -63,8 +57,6 @@ export function ResultsSummary() {
       case "impossible":
         return {
           color: "text-red-600 dark:text-red-400",
-          bgColor: "bg-red-500/10",
-          borderColor: "border-red-500/30",
           icon: XCircle,
           label: "Not Possible",
           description: "Cannot reach without extra credit.",
@@ -72,8 +64,6 @@ export function ResultsSummary() {
       case "final":
         return {
           color: "text-muted-foreground",
-          bgColor: "bg-muted/50",
-          borderColor: "border-border",
           icon: CheckCircle2,
           label: "Grade Final",
           description: "All coursework has been graded.",
@@ -81,8 +71,6 @@ export function ResultsSummary() {
       default:
         return {
           color: "text-muted-foreground",
-          bgColor: "bg-muted/50",
-          borderColor: "border-border",
           icon: BarChart3,
           label: "No Data",
           description: "Add graded assignments to see projections.",
@@ -95,27 +83,8 @@ export function ResultsSummary() {
 
   return (
     <div className="space-y-4" role="region" aria-label="Grade Summary">
-      <Card>
-        <CardContent className="pt-4 pb-3">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm font-medium text-foreground">
-              Average across courses
-            </span>
-            <span
-              className="text-xl font-semibold tabular-nums"
-              aria-label={`Average across courses: ${overallAverage !== null ? `${overallAverage.toFixed(2)} percent` : "Not available"}`}
-            >
-              {overallAverage !== null ? `${overallAverage.toFixed(2)}%` : "—"}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Equal average of courses with grades
-          </p>
-        </CardContent>
-      </Card>
-
       {/* Main Grade Display */}
-      <Card className={cn("border-2", statusConfig.borderColor)}>
+      <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
             <Award className="h-5 w-5" />
@@ -195,7 +164,7 @@ export function ResultsSummary() {
       </div>
 
       {/* Target Status */}
-      <Card className={cn(statusConfig.bgColor, "border", statusConfig.borderColor)}>
+      <Card>
         <CardContent className="pt-4 pb-4">
           <div className="flex items-start gap-3">
             <StatusIcon className={cn("h-6 w-6 mt-0.5 shrink-0", statusConfig.color)} aria-hidden="true" />

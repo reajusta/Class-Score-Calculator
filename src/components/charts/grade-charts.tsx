@@ -166,7 +166,7 @@ export function CategoryBarChart() {
                   if (!active || !payload?.[0]) return null;
                   const d = payload[0].payload;
                   return (
-                    <div className="bg-card border rounded-lg p-2 shadow-lg text-sm">
+                    <div className="bg-card border rounded-lg p-2 text-sm">
                       <p className="font-medium">{d.fullName}</p>
                       <p className="text-muted-foreground">Weight: {d.weight}%</p>
                       {d.percentage !== null && (

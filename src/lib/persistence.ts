@@ -13,6 +13,10 @@ export interface CourseIndex {
   id: string;
   name: string;
   updatedAt: string;
+  /** Local folder assignment; null means Unfiled. */
+  folderId?: string | null;
+  /** Calculated grade for sidebar display; not saved in the course index. */
+  currentGrade?: number | null;
 }
 
 export function ensureCourseName(course: Course): Course {

@@ -8,10 +8,14 @@ import { ResultsSummary } from "@/components/calculator/results-summary";
 import { ProgressDonut, CategoryBarChart } from "@/components/charts/grade-charts";
 import { ScenarioPlanner } from "@/components/calculator/scenario-planner";
 import { CourseSelector } from "@/components/calculator/course-selector";
+import { WeightStatusBar } from "@/components/calculator/weight-status-bar";
+import { CourseSettingsButton } from "@/components/calculator/course-settings-button";
 import { useCourse } from "@/hooks/use-course";
 
 function Calculator() {
-  const { course } = useCourse();
+  const { course, courseList, folders } = useCourse();
+  const activeCourseFolderId = courseList.find((entry) => entry.id === course.id)?.folderId;
+  const activeCourseFolder = folders.find((folder) => folder.id === activeCourseFolderId);
   const showCategoryContributions =
     course.gradingMode === "categoryWeighted" && course.categories.length > 0;
 
@@ -44,39 +48,55 @@ function Calculator() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <CourseHeader theme={theme} setTheme={setTheme} />
+    <div className="flex min-h-screen flex-col bg-background text-foreground md:flex-row">
+      <CourseSelector />
 
-      <main className="container mx-auto px-4 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
-          {/* Left Column - Settings and Categories */}
-          <div className="lg:col-span-2 space-y-6">
-            <CourseSelector />
-            <CategoryEditor />
-          </div>
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <CourseHeader theme={theme} setTheme={setTheme} />
 
-          {/* Right Column - Results and Charts */}
-          <div className="lg:col-span-3 space-y-6">
-            <ResultsSummary />
-            <div className={showCategoryContributions ? "grid grid-cols-1 xl:grid-cols-2 gap-6" : "space-y-6"}>
-              <ProgressDonut />
-              {showCategoryContributions && <CategoryBarChart />}
+        <main className="container mx-auto w-full flex-1 px-4 py-6">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              {activeCourseFolder && (
+                <p className="mb-1 text-sm font-medium text-muted-foreground">{activeCourseFolder.name}</p>
+              )}
+              <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{course.name}</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Course grade and assignments</p>
             </div>
-            <ScenarioPlanner />
+            <div className="shrink-0">
+              <CourseSettingsButton />
+            </div>
           </div>
-        </div>
-      </main>
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            {/* Left Column - Settings and Categories */}
+            <div className="lg:col-span-2 space-y-6">
+              {course.gradingMode === "categoryWeighted" && <WeightStatusBar />}
+              <CategoryEditor />
+            </div>
 
-      <footer className="border-t mt-12 py-6">
-        <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
-          <p>
-            Class Score Calculator — Calculate and track your course grades.
-          </p>
-          <p className="mt-1">
-            Data is stored locally in your browser. No account required.
-          </p>
-        </div>
-      </footer>
+            {/* Right Column - Results and Charts */}
+            <div className="lg:col-span-3 space-y-6">
+              <ResultsSummary />
+              <div className={showCategoryContributions ? "grid grid-cols-1 xl:grid-cols-2 gap-6" : "space-y-6"}>
+                <ProgressDonut />
+                {showCategoryContributions && <CategoryBarChart />}
+              </div>
+              <ScenarioPlanner />
+            </div>
+          </div>
+        </main>
+
+        <footer className="border-t mt-12 py-6">
+          <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
+            <p>
+              Class Score Calculator — Calculate and track your course grades.
+            </p>
+            <p className="mt-1">
+              Data is stored locally in your browser. No account required.
+            </p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 }

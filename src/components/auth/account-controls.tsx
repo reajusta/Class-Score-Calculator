@@ -7,13 +7,14 @@ import { Button } from "@/components/ui/button";
 import { useCourse } from "@/hooks/use-course";
 
 /** Sign-in link, or the signed-in email with Account, Admin and Sign out. */
-export function AccountControls() {
+export function AccountControls({ hideSignIn = false }: { hideSignIn?: boolean }) {
   const { account, isHydrated, signOut } = useCourse();
   const [signingOut, setSigningOut] = React.useState(false);
 
   if (!isHydrated) return null;
 
   if (!account) {
+    if (hideSignIn) return null;
     return (
       <Button asChild variant="outline" size="default">
         <Link href="/login">

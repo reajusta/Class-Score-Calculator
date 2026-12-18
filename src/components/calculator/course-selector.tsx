@@ -1,17 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useCourse } from "@/hooks/use-course";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,220 +16,346 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Card, CardContent } from "@/components/ui/card";
-import { Plus, Trash2, Settings, X } from "lucide-react";
-import { CourseSetupCard } from "@/components/calculator/course-setup-card";
-import { WeightStatusBar } from "@/components/calculator/weight-status-bar";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Calculator, ChevronDown, ChevronLeft, ChevronRight, Folder, FolderOpen, FolderPlus, GripVertical, LogIn, Pencil, Plus, Trash2 } from "lucide-react";
+
+const UNFILED_ID = null;
 
 export function CourseSelector() {
-  const { course, courseList, createCourse, switchCourse, deleteCourse } = useCourse();
-  const [isCreating, setIsCreating] = React.useState(false);
-  const [newCourseName, setNewCourseName] = React.useState("New Course");
-  const [settingsMounted, setSettingsMounted] = React.useState(false);
-  const [settingsOpen, setSettingsOpen] = React.useState(false);
+  const {
+    course,
+    courseList,
+    folders,
+    courseGrades,
+    account,
+    isHydrated,
+    createCourse,
+    switchCourse,
+    deleteCourse,
+    createFolder,
+    renameFolder,
+    deleteFolder,
+    moveCourseToFolder,
+  } = useCourse();
 
-  const openSettings = () => {
-    setSettingsMounted(true);
-    requestAnimationFrame(() => setSettingsOpen(true));
+  const [expandedFolders, setExpandedFolders] = React.useState<Record<string, boolean>>({});
+  const [isCreatingCourse, setIsCreatingCourse] = React.useState(false);
+  const [newCourseName, setNewCourseName] = React.useState("");
+  const [isCreatingFolder, setIsCreatingFolder] = React.useState(false);
+  const [newFolderName, setNewFolderName] = React.useState("");
+  const [editingFolderId, setEditingFolderId] = React.useState<string | null>(null);
+  const [editingFolderName, setEditingFolderName] = React.useState("");
+  const [isCollapsed, setIsCollapsed] = React.useState(false);
+  const [dropFolderId, setDropFolderId] = React.useState<string | null | undefined>(undefined);
+  const [announcement, setAnnouncement] = React.useState("");
+
+  const sortedCourses = React.useMemo(
+    () => [...courseList].sort((a, b) => a.name.localeCompare(b.name)),
+    [courseList]
+  );
+
+  const handleCreateCourse = (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = newCourseName.trim();
+    if (!name) return;
+    createCourse(name);
+    setNewCourseName("");
+    setIsCreatingCourse(false);
   };
 
-  const closeSettings = () => setSettingsOpen(false);
-
-  React.useEffect(() => {
-    if (!settingsMounted) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [settingsMounted]);
-
-  React.useEffect(() => {
-    if (!settingsOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSettingsOpen(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [settingsOpen]);
-
-  const handleCreateCourse = () => {
-    if (!newCourseName.trim()) return;
-    createCourse(newCourseName.trim());
-    setNewCourseName("New Course");
-    setIsCreating(false);
+  const handleCreateFolder = (event: React.FormEvent) => {
+    event.preventDefault();
+    const name = newFolderName.trim();
+    if (!name) return;
+    createFolder(name);
+    setNewFolderName("");
+    setIsCreatingFolder(false);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && newCourseName.trim()) {
-      handleCreateCourse();
+  const handleRenameFolder = (event: React.FormEvent, folderId: string) => {
+    event.preventDefault();
+    const name = editingFolderName.trim();
+    if (name) renameFolder(folderId, name);
+    setEditingFolderId(null);
+  };
+
+  const onCourseDragStart = (event: React.DragEvent<HTMLDivElement>, courseId: string) => {
+    event.dataTransfer.setData("text/plain", courseId);
+    event.dataTransfer.effectAllowed = "move";
+  };
+
+  const onFolderDragOver = (event: React.DragEvent<HTMLDivElement>, folderId: string | null) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    setDropFolderId(folderId);
+  };
+
+  const onFolderDrop = (event: React.DragEvent<HTMLDivElement>, folderId: string | null) => {
+    event.preventDefault();
+    const courseId = event.dataTransfer.getData("text/plain");
+    const movedCourse = courseList.find((entry) => entry.id === courseId);
+    if (movedCourse && movedCourse.folderId !== folderId) {
+      moveCourseToFolder(courseId, folderId);
+      const destination = folders.find((folder) => folder.id === folderId)?.name ?? "Unfiled";
+      setAnnouncement(`${movedCourse.name} moved to ${destination}.`);
     }
-    if (e.key === "Escape") {
-      setIsCreating(false);
-      setNewCourseName("New Course");
-    }
+    setDropFolderId(undefined);
+  };
+
+  const folderRows = [
+    ...folders.map((folder) => ({ id: folder.id as string | null, name: folder.name, isUnfiled: false })),
+    { id: UNFILED_ID, name: "Unfiled", isUnfiled: true },
+  ];
+
+  const folderAverage = (folderId: string | null) => {
+    const grades = sortedCourses
+      .filter((entry) => (entry.folderId ?? null) === folderId)
+      .map((entry) => courseGrades[entry.id])
+      .filter((grade): grade is number => grade !== null && Number.isFinite(grade));
+    return grades.length
+      ? `${(grades.reduce((sum, grade) => sum + grade, 0) / grades.length).toFixed(1)}%`
+      : "—";
   };
 
   return (
-    <Card>
-      <CardContent className="pt-4 pb-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={openSettings}
-            aria-label="Open course settings"
-            title="Course settings"
-          >
-            <Settings className="h-4 w-4" />
-          </Button>
-          
-          {/* Course Selector */}
-          <div className="flex-1 min-w-0">
-            <Label htmlFor="course-select" className="sr-only">
-              Select Course
-            </Label>
-            <Select value={course.id} onValueChange={switchCourse}>
-              <SelectTrigger id="course-select" className="w-full">
-                <SelectValue placeholder="Select a course">
-                  <span className="truncate">
-                    {course.name}
-                  </span>
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {courseList.map((c) => (
-                  <SelectItem key={c.id} value={c.id}>
-                    <span className="truncate">
-                      {c.name}
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <aside className={`flex max-h-[55vh] w-full shrink-0 flex-col border-b bg-card transition-[width] duration-200 md:sticky md:top-0 md:h-screen md:max-h-none md:border-b-0 md:border-r ${isCollapsed ? "md:w-16" : "md:w-64"}`}>
+      <div className={`flex items-center px-3 pb-4 pt-4 md:px-3 md:pt-5 ${isCollapsed ? "flex-col gap-2" : "justify-between gap-2"}`}>
+        <div className={`flex items-center gap-3 ${isCollapsed ? "justify-center" : "min-w-0"}`}>
+          <div className="rounded-lg bg-primary p-2 text-primary-foreground">
+            <Calculator className="h-5 w-5" />
           </div>
-
-          {/* Add Course Button */}
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => setIsCreating(true)}
-            title="Add new course"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="sr-only">Add new course</span>
-          </Button>
-
-          {/* Delete Course Button */}
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="text-muted-foreground hover:text-destructive"
-                title="Delete current course"
-                disabled={courseList.length <= 1}
-              >
-                <Trash2 className="h-4 w-4" />
-                <span className="sr-only">Delete current course</span>
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Delete Course</AlertDialogTitle>
-                <AlertDialogDescription>
-                  Are you sure you want to delete &quot;{course.name}&quot;?
-                  This will permanently delete all categories and assignments in this course.
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() => deleteCourse(course.id)}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                >
-                  Delete
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {!isCollapsed && <span className="text-sm font-semibold leading-tight">Class Score<br />Calculator</span>}
         </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hidden shrink-0 md:inline-flex"
+          onClick={() => setIsCollapsed((collapsed) => !collapsed)}
+          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        >
+          {isCollapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+        </Button>
+      </div>
 
-        {course.gradingMode === "categoryWeighted" && (
-          <div className="mt-3">
-            <WeightStatusBar />
+      <div className={`flex flex-col gap-2 pb-3 ${isCollapsed ? "items-center px-2" : "px-3"}`}>
+        <Button className={isCollapsed ? "h-9 w-9 px-0" : "w-full justify-start"} variant="outline" size="sm" onClick={() => {
+          if (isCollapsed) setIsCollapsed(false);
+          setIsCreatingCourse((open) => !open);
+        }} disabled={!isHydrated} aria-label="New course" title={isCollapsed ? "New course" : undefined}>
+          <Plus className={isCollapsed ? "h-4 w-4" : "mr-2 h-4 w-4"} />
+          <span className={isCollapsed ? "sr-only" : ""}>New course</span>
+        </Button>
+        <Button className={isCollapsed ? "h-9 w-9 px-0" : "w-full justify-start"} variant="outline" size="sm" onClick={() => {
+          if (isCollapsed) setIsCollapsed(false);
+          setIsCreatingFolder((open) => !open);
+        }} disabled={!isHydrated} aria-label="New folder" title={isCollapsed ? "New folder" : undefined}>
+          <FolderPlus className={isCollapsed ? "h-4 w-4" : "mr-2 h-4 w-4 shrink-0"} />
+          <span className={isCollapsed ? "sr-only" : ""}>New folder</span>
+        </Button>
+      </div>
+
+      {isCreatingCourse && !isCollapsed && (
+        <form className="mx-3 mb-3 space-y-2 rounded-lg border bg-card p-3" onSubmit={handleCreateCourse}>
+          <label className="text-xs font-medium" htmlFor="new-course-name">Course name</label>
+          <Input id="new-course-name" autoFocus value={newCourseName} onChange={(event) => setNewCourseName(event.target.value)} placeholder="e.g. Chemistry" />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsCreatingCourse(false)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={!newCourseName.trim()}>Create</Button>
           </div>
-        )}
+        </form>
+      )}
 
-        {/* Create Course Form */}
-        {isCreating && (
-          <div className="mt-4 p-3 border rounded-lg bg-muted/50 space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="new-course-name" className="text-xs">
-                Course Name
-              </Label>
-              <Input
-                id="new-course-name"
-                placeholder="e.g., Algebra for Honours Mathematics"
-                value={newCourseName}
-                onChange={(e) => setNewCourseName(e.target.value)}
-                onKeyDown={handleKeyDown}
-                autoFocus
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setIsCreating(false);
-                  setNewCourseName("New Course");
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleCreateCourse}
-                disabled={!newCourseName.trim()}
-              >
-                Create Course
-              </Button>
-            </div>
+      {isCreatingFolder && !isCollapsed && (
+        <form className="mx-3 mb-3 space-y-2 rounded-lg border bg-card p-3" onSubmit={handleCreateFolder}>
+          <label className="text-xs font-medium" htmlFor="new-folder-name">Folder name</label>
+          <Input id="new-folder-name" autoFocus value={newFolderName} onChange={(event) => setNewFolderName(event.target.value)} placeholder="e.g. Fall 2026" />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setIsCreatingFolder(false)}>Cancel</Button>
+            <Button type="submit" size="sm" disabled={!newFolderName.trim()}>Create folder</Button>
           </div>
-        )}
+        </form>
+      )}
 
-        {settingsMounted && (
-          <div
-            className={"course-settings-overlay fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm " + (settingsOpen ? "bg-foreground/20 opacity-100" : "bg-foreground/0 opacity-0")}
-            onClick={(event) => {
-              if (event.target === event.currentTarget) closeSettings();
-            }}
-            onTransitionEnd={(event) => {
-              if (event.target === event.currentTarget && !settingsOpen) setSettingsMounted(false);
-            }}
-          >
-            <section
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="course-settings-title"
-              className={"course-settings-panel relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-border/70 bg-card/95 shadow-2xl ring-1 ring-foreground/5 transition-all duration-200 ease-out " + (settingsOpen ? "translate-y-0 scale-100 opacity-100" : "translate-y-2 scale-[0.98] opacity-0")}
+      {!isCollapsed && <div className="mb-2 mt-1 flex items-center justify-between px-4 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span>Folders &amp; courses</span>
+      </div>}
+
+      <div className={`min-h-0 flex-1 space-y-1 overflow-y-auto pb-3 ${isCollapsed ? "px-1" : "px-2"}`}>
+        {folderRows.map((folder) => {
+          const rows = sortedCourses.filter((entry) => (entry.folderId ?? null) === folder.id);
+          const expanded = expandedFolders[folder.id ?? "unfiled"] ?? true;
+          const isDropTarget = dropFolderId === folder.id;
+
+          return (
+            <Collapsible
+              key={folder.id ?? "unfiled"}
+              open={expanded}
+              onOpenChange={(open) =>
+                setExpandedFolders((current) => ({
+                  ...current,
+                  [folder.id ?? "unfiled"]: isCollapsed || open,
+                }))
+              }
             >
-              <Button
-                variant="ghost"
-                size="icon"
-                className="absolute right-3 top-3 z-10"
-                onClick={closeSettings}
-                aria-label="Close course settings"
+              <div
+                className={`rounded-lg transition-colors ${isDropTarget ? "bg-primary/10 ring-2 ring-primary/50" : ""}`}
+                onDragOver={(event) => onFolderDragOver(event, folder.id)}
+                onDragLeave={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget as Node)) setDropFolderId(undefined);
+                }}
+                onDrop={(event) => onFolderDrop(event, folder.id)}
               >
-                <X className="h-4 w-4" />
-              </Button>
-              <div id="course-settings-title" className="sr-only">Course Settings</div>
-              <CourseSetupCard />
-            </section>
-          </div>
+                <div className={`flex min-w-0 items-center gap-1 rounded-lg py-1 hover:bg-accent/60 ${isCollapsed ? "justify-center px-0" : "px-1"}`}>
+                  {!isCollapsed && !folder.isUnfiled && editingFolderId === folder.id ? (
+                    <form className="min-w-0 flex-1" onSubmit={(event) => handleRenameFolder(event, folder.id!)}>
+                      <Input
+                        autoFocus
+                        className="h-7 px-2 text-xs"
+                        value={editingFolderName}
+                        onChange={(event) => setEditingFolderName(event.target.value)}
+                        onBlur={() => {
+                          if (editingFolderName.trim()) renameFolder(folder.id!, editingFolderName.trim());
+                          setEditingFolderId(null);
+                        }}
+                        aria-label="Folder name"
+                      />
+                    </form>
+                  ) : (
+                    <CollapsibleTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        className={isCollapsed ? "h-9 w-9 justify-center px-0" : "h-9 min-w-0 flex-1 justify-start gap-2 px-2 text-left"}
+                        onClick={() => {
+                          if (isCollapsed) setIsCollapsed(false);
+                        }}
+                        aria-label={folder.name}
+                        title={isCollapsed ? folder.name : undefined}
+                      >
+                        {!isCollapsed && (expanded ? <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />)}
+                        {expanded ? <FolderOpen className="h-4 w-4 shrink-0 text-primary" /> : <Folder className="h-4 w-4 shrink-0 text-primary" />}
+                        {!isCollapsed && <span className="truncate text-xs font-medium">{folder.name}</span>}
+                      </Button>
+                    </CollapsibleTrigger>
+                  )}
+                  {!isCollapsed && <span className="shrink-0 px-1 text-[10px] font-semibold tabular-nums text-muted-foreground" title={`Average grade across courses in ${folder.name}`}>
+                    {folderAverage(folder.id)}
+                  </span>}
+                  {!isCollapsed && !folder.isUnfiled && (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 shrink-0 text-muted-foreground"
+                        aria-label={`Rename ${folder.name}`}
+                        title={`Rename ${folder.name}`}
+                        onClick={() => {
+                          setEditingFolderId(folder.id);
+                          setEditingFolderName(folder.name);
+                          setExpandedFolders((current) => ({ ...current, [folder.id!]: true }));
+                        }}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Delete ${folder.name}`} title={`Delete ${folder.name}`}>
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Delete “{folder.name}”?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Delete this folder? Its {rows.length === 1 ? "course will" : "courses will"} be moved to Unfiled. Course data will not be deleted.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => deleteFolder(folder.id!)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                              Delete folder
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </>
+                  )}
+                </div>
+
+                {!isCollapsed && <CollapsibleContent className="space-y-0.5 pb-1 pl-5">
+                  {rows.length === 0 ? (
+                    <div className="px-3 py-2 text-[11px] text-muted-foreground">
+                      {folder.isUnfiled ? "No unfiled courses" : "Drop a course here"}
+                    </div>
+                  ) : rows.map((entry) => {
+                    const isCurrent = entry.id === course.id;
+                    const grade = courseGrades[entry.id];
+                    return (
+                      <div
+                        key={entry.id}
+                        draggable
+                        onDragStart={(event) => onCourseDragStart(event, entry.id)}
+                        className={`group flex min-w-0 items-center gap-1 rounded-md ${isCurrent ? "bg-primary/10" : "hover:bg-accent/60"}`}
+                        title="Drag this course onto a folder to move it"
+                      >
+                        <Button
+                          variant="ghost"
+                          className="h-8 min-w-0 flex-1 justify-start gap-2 px-2 text-left"
+                          onClick={() => switchCourse(entry.id)}
+                          aria-current={isCurrent ? "page" : undefined}
+                        >
+                          <GripVertical className="h-3 w-3 shrink-0 cursor-grab text-muted-foreground/60" aria-hidden="true" />
+                          <span className="truncate text-xs">{entry.name}</span>
+                          <span className="ml-auto shrink-0 text-[10px] tabular-nums text-muted-foreground">{grade === null || grade === undefined ? "—" : `${grade.toFixed(1)}%`}</span>
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground opacity-100 hover:text-destructive md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100" aria-label={`Delete ${entry.name}`} title={`Delete ${entry.name}`} disabled={courseList.length <= 1}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete “{entry.name}”?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete “{entry.name}”? This will permanently delete its categories and assignments.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => deleteCourse(entry.id)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                Delete course
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    );
+                  })}
+                </CollapsibleContent>}
+              </div>
+            </Collapsible>
+          );
+        })}
+      </div>
+
+      {announcement && <p className="sr-only" role="status" aria-live="polite">{announcement}</p>}
+
+      <div className="mt-auto flex items-center gap-2 border-t px-3 py-3">
+        {isHydrated && !account ? (
+          <Button asChild variant="ghost" className={isCollapsed ? "mx-auto h-9 w-9 p-0" : "w-full justify-start"}>
+            <Link href="/login" aria-label="Sign In" title={isCollapsed ? "Sign In" : undefined}>
+              <LogIn className={isCollapsed ? "h-4 w-4" : "mr-2 h-4 w-4"} />
+              <span className={isCollapsed ? "sr-only" : ""}>Sign In</span>
+            </Link>
+          </Button>
+        ) : account ? (
+          <div className={`min-w-0 flex-1 truncate px-2 text-xs text-muted-foreground ${isCollapsed ? "sr-only" : ""}`} title={account.email}>{account.email}</div>
+        ) : (
+          <div className="h-9" />
         )}
-      </CardContent>
-    </Card>
+      </div>
+
+    </aside>
   );
 }

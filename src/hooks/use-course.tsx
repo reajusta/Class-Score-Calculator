@@ -9,6 +9,12 @@ import { generateId } from "@/lib/utils";
 import { defaultAssignmentName } from "@/lib/assignment-names";
 import type { CourseIndex } from "@/lib/persistence";
 import {
+  loadCourseFolderState,
+  saveCourseFolderState,
+  type CourseFolder,
+  type CourseFolderState,
+} from "@/lib/course-folders";
+import {
   createRemoteStore,
   fetchAccount,
   localStore,
@@ -190,9 +196,10 @@ export interface ImportResultSummary {
 interface CourseContextValue {
   course: Course;
   courseList: CourseIndex[];
+  folders: CourseFolder[];
+  courseGrades: Record<string, number | null>;
   dispatch: React.Dispatch<CourseAction>;
   calculations: CalculationResult;
-  overallAverage: number | null;
   isHydrated: boolean;
   // Accounts
   /** The signed-in account, or null when signed out. */
@@ -210,6 +217,10 @@ interface CourseContextValue {
   createCourse: (name: string) => void;
   switchCourse: (id: string) => void;
   deleteCourse: (id: string) => void;
+  createFolder: (name: string) => void;
+  renameFolder: (folderId: string, name: string) => void;
+  deleteFolder: (folderId: string) => void;
+  moveCourseToFolder: (courseId: string, folderId: string | null) => void;
   // Convenience methods
   setCourse: (course: Course) => void;
   updateCourse: (updates: Partial<Course>) => void;
@@ -247,6 +258,22 @@ function isUntouchedDefault(course: Course): boolean {
 
 function importDismissedKey(accountId: string): string {
   return `class-score-calculator-import-dismissed-${accountId}`;
+}
+
+function decorateCourseList(
+  list: CourseIndex[],
+  state: CourseFolderState,
+  store: CourseStore,
+  activeCourse?: Course
+): CourseIndex[] {
+  return list.map((entry) => {
+    const savedCourse = entry.id === activeCourse?.id ? activeCourse : store.load(entry.id);
+    return {
+      ...entry,
+      folderId: state.courseFolderIds[entry.id] ?? null,
+      currentGrade: savedCourse ? calculateCourseGrade(savedCourse).currentGrade : null,
+    };
+  });
 }
 
 function wasImportDismissed(accountId: string): boolean {
@@ -291,8 +318,11 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
   const [syncStatus, setSyncStatus] = React.useState<SyncStatus>("local");
   const [syncError, setSyncError] = React.useState<string | null>(null);
   const [pendingImport, setPendingImport] = React.useState<CourseIndex[]>([]);
+  const [folderState, setFolderState] = React.useState<CourseFolderState>({ folders: [], courseFolderIds: {} });
 
   const storeRef = React.useRef<CourseStore>(localStore);
+  const folderStateRef = React.useRef(folderState);
+  const folderOwnerRef = React.useRef<string | null>(null);
   /** The latest edit that the 500 ms debounce hasn't saved yet. */
   const pendingSaveRef = React.useRef<Course | null>(null);
 
@@ -320,6 +350,11 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
       if (cancelled) return;
 
       storeRef.current = store;
+      const folderOwner = signedIn?.id ?? null;
+      const loadedFolderState = loadCourseFolderState(folderOwner);
+      folderOwnerRef.current = folderOwner;
+      folderStateRef.current = loadedFolderState;
+      setFolderState(loadedFolderState);
       setAccount(signedIn);
       setStorageKind(store.kind);
       setSyncStatus(loadError ? "error" : store.kind === "remote" ? "saved" : "local");
@@ -340,7 +375,7 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
       }
 
       dispatch({ type: "SET_COURSE", course: toOpen });
-      setCourseList(store.list());
+      setCourseList(decorateCourseList(store.list(), loadedFolderState, store, toOpen));
 
       if (signedIn && store.kind === "remote" && !wasImportDismissed(signedIn.id)) {
         setPendingImport(importableLocalCourses());
@@ -354,7 +389,15 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshList = React.useCallback(() => {
-    setCourseList(storeRef.current.list());
+    setCourseList(decorateCourseList(storeRef.current.list(), folderStateRef.current, storeRef.current));
+  }, []);
+
+  const updateFolderState = React.useCallback((update: (current: CourseFolderState) => CourseFolderState) => {
+    const next = update(folderStateRef.current);
+    folderStateRef.current = next;
+    setFolderState(next);
+    saveCourseFolderState(folderOwnerRef.current, next);
+    setCourseList(decorateCourseList(storeRef.current.list(), next, storeRef.current));
   }, []);
 
   /** Save the pending edit now, e.g. before switching course or leaving. */
@@ -390,22 +433,15 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
 
   // Calculate grades
   const calculations = React.useMemo(() => calculateCourseGrade(course), [course]);
-  const overallAverage = React.useMemo(() => {
-    const grades = courseList.flatMap((entry) => {
-      const savedCourse = entry.id === course.id ? course : storeRef.current.load(entry.id);
-      if (!savedCourse) return [];
-
-      const grade = entry.id === course.id
+  const courseGrades = React.useMemo(() => {
+    const grades: Record<string, number | null> = {};
+    for (const entry of courseList) {
+      grades[entry.id] = entry.id === course.id
         ? calculations.currentGrade
-        : calculateCourseGrade(savedCourse).currentGrade;
-      return grade === null ? [] : [grade];
-    });
-
-    return grades.length > 0
-      ? grades.reduce((total, grade) => total + grade, 0) / grades.length
-      : null;
+        : entry.currentGrade ?? null;
+    }
+    return grades;
   }, [course, courseList, calculations]);
-
   // Course management functions
   const createCourse = React.useCallback(
     (name: string) => {
@@ -433,6 +469,49 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
     [flushPending]
   );
 
+  const createFolder = React.useCallback((name: string) => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+    updateFolderState((current) => ({
+      ...current,
+      folders: [...current.folders, { id: generateId(), name: trimmedName }],
+    }));
+  }, [updateFolderState]);
+
+  const renameFolder = React.useCallback((folderId: string, name: string) => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+    updateFolderState((current) => ({
+      ...current,
+      folders: current.folders.map((folder) =>
+        folder.id === folderId ? { ...folder, name: trimmedName } : folder
+      ),
+    }));
+  }, [updateFolderState]);
+
+  const deleteFolder = React.useCallback((folderId: string) => {
+    updateFolderState((current) => {
+      const courseFolderIds = { ...current.courseFolderIds };
+      for (const [courseId, assignedFolderId] of Object.entries(courseFolderIds)) {
+        if (assignedFolderId === folderId) delete courseFolderIds[courseId];
+      }
+      return {
+        folders: current.folders.filter((folder) => folder.id !== folderId),
+        courseFolderIds,
+      };
+    });
+  }, [updateFolderState]);
+
+  const moveCourseToFolder = React.useCallback((courseId: string, folderId: string | null) => {
+    if (folderId && !folderStateRef.current.folders.some((folder) => folder.id === folderId)) return;
+    updateFolderState((current) => {
+      const courseFolderIds = { ...current.courseFolderIds };
+      if (folderId) courseFolderIds[courseId] = folderId;
+      else delete courseFolderIds[courseId];
+      return { ...current, courseFolderIds };
+    });
+  }, [updateFolderState]);
+
   const deleteCourseHandler = React.useCallback(
     (id: string) => {
       if (pendingSaveRef.current?.id === id) pendingSaveRef.current = null;
@@ -440,7 +519,12 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
       const store = storeRef.current;
       void store.remove(id);
       const newList = store.list();
-      setCourseList(newList);
+      updateFolderState((current) => {
+        const courseFolderIds = { ...current.courseFolderIds };
+        delete courseFolderIds[id];
+        return { ...current, courseFolderIds };
+      });
+      setCourseList(decorateCourseList(newList, folderStateRef.current, storeRef.current, course.id === id ? undefined : course));
 
       // If we deleted the active course, switch to another or create new
       if (course.id === id) {
@@ -457,7 +541,7 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [course.id, flushPending, refreshList]
+    [course, flushPending, refreshList, updateFolderState]
   );
 
   const importLocalCourses = React.useCallback(async (): Promise<ImportResultSummary> => {
@@ -495,9 +579,10 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
     () => ({
       course,
       courseList,
+      folders: folderState.folders,
+      courseGrades,
       dispatch,
       calculations,
-      overallAverage,
       isHydrated,
       account,
       storageKind,
@@ -510,6 +595,10 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
       createCourse,
       switchCourse,
       deleteCourse: deleteCourseHandler,
+      createFolder,
+      renameFolder,
+      deleteFolder,
+      moveCourseToFolder,
       setCourse: (c) => dispatch({ type: "SET_COURSE", course: c }),
       updateCourse: (updates) => dispatch({ type: "UPDATE_COURSE", updates }),
       addCategory: (name, weight) => dispatch({ type: "ADD_CATEGORY", name, weight }),
@@ -535,8 +624,9 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
     [
       course,
       courseList,
+      folderState,
+      courseGrades,
       calculations,
-      overallAverage,
       isHydrated,
       account,
       storageKind,
@@ -549,6 +639,10 @@ export function CourseProvider({ children }: { children: React.ReactNode }) {
       createCourse,
       switchCourse,
       deleteCourseHandler,
+      createFolder,
+      renameFolder,
+      deleteFolder,
+      moveCourseToFolder,
     ]
   );
 

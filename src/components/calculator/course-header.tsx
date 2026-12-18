@@ -15,7 +15,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-  Calculator,
   Upload,
   RotateCcw,
   Sun,
@@ -76,16 +75,8 @@ export function CourseHeader({ theme, setTheme }: CourseHeaderProps) {
     <header className="border-b bg-card">
       <div className="container mx-auto px-4 py-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          {/* Logo and Title */}
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-primary text-primary-foreground">
-              <Calculator className="h-6 w-6" />
-            </div>
-            <h1 className="text-xl font-bold">Class Score Calculator</h1>
-          </div>
-
           {/* Actions */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {/* Import */}
             <Button variant="outline" size="default" onClick={handleImportClick}>
               <Upload className="h-5 w-5 mr-1" />
@@ -154,7 +145,7 @@ export function CourseHeader({ theme, setTheme }: CourseHeaderProps) {
               )}
             </Button>
 
-            <AccountControls />
+            <AccountControls hideSignIn />
           </div>
         </div>
 

@@ -247,7 +247,7 @@ function CategoryCard({ category }: { category: Category }) {
     <Card
       ref={setNodeRef}
       style={sortableStyle}
-      className={cn(isDragging && "relative z-10 shadow-lg ring-2 ring-primary/40")}
+      className={cn(isDragging && "relative z-10 ring-2 ring-primary/40")}
     >
       <Collapsible open={isOpen} onOpenChange={setIsOpen}>
         <CardHeader className="pb-2">
