@@ -347,7 +347,7 @@ export function CourseSelector() {
 
       {announcement && <p className="sr-only" role="status" aria-live="polite">{announcement}</p>}
 
-      <div className="mt-auto border-t px-3 py-3">
+      <div className="mt-auto px-3 pb-4 pt-2">
         <AccountControls compact={isCollapsed} />
       </div>
 

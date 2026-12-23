@@ -18,13 +18,15 @@ export function AccountControls({ hideSignIn = false, compact = false }: { hideS
     return (
       <Button
         asChild
-        variant="outline"
-        size="sm"
-        className={compact ? "mx-auto h-9 w-9 p-0" : "w-full justify-start gap-2 border-primary/40 bg-primary/10 text-foreground hover:bg-primary/20"}
+        variant="ghost"
+        size="default"
+        className={compact ? "mx-auto h-10 w-10 p-0" : "h-11 w-full justify-start gap-3 px-2 text-muted-foreground hover:text-foreground"}
       >
         <Link href="/login" aria-label="Sign in" title={compact ? "Sign in" : undefined}>
-          <LogIn className="h-4 w-4 shrink-0 text-primary" />
-          <span className={compact ? "sr-only" : ""}>Sign in</span>
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <LogIn className="h-4 w-4" />
+          </span>
+          <span className={compact ? "sr-only" : "text-sm font-medium"}>Sign in</span>
         </Link>
       </Button>
     );
