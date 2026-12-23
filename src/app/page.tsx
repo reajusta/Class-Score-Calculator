@@ -57,9 +57,7 @@ function Calculator() {
         <main className="container mx-auto w-full flex-1 px-4 py-6">
           <div className="mb-5 flex items-start justify-between gap-4">
             <div className="min-w-0">
-              {activeCourseFolder && (
-                <p className="mb-1 text-sm font-medium text-muted-foreground">{activeCourseFolder.name}</p>
-              )}
+              <p className="mb-1 text-sm font-medium text-muted-foreground">{activeCourseFolder?.name ?? "Unfiled"}</p>
               <h1 className="break-words text-3xl font-semibold tracking-tight sm:text-4xl">{course.name}</h1>
               <p className="mt-1 text-sm text-muted-foreground">Course grade and assignments</p>
             </div>

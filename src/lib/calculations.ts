@@ -157,8 +157,8 @@ export function calculateCompletedWeight(categories: Category[]): number {
 /**
  * Calculate weighted points earned toward the course grade.
  * 
- * Category contributions are already expressed on the course's 100-point scale.
- * Keeping that scale lets extra-credit weights raise the grade above 100%.
+ * Normalize the weighted contributions by the weight of graded categories.
+ * This gives the average on work completed so far.
  * 
  * Returns null if no work is completed.
  */
@@ -169,7 +169,7 @@ export function calculateCurrentGrade(
   if (completedWeight === 0) {
     return null;
   }
-  return weightedPointsEarned;
+  return (weightedPointsEarned / completedWeight) * 100;
 }
 
 // ============================================================================

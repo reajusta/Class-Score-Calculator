@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { AccountControls } from "@/components/auth/account-controls";
 import { useCourse } from "@/hooks/use-course";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Calculator, ChevronDown, ChevronLeft, ChevronRight, Folder, FolderOpen, FolderPlus, GripVertical, LogIn, Pencil, Plus, Trash2 } from "lucide-react";
+import { Calculator, ChevronDown, ChevronLeft, ChevronRight, Folder, FolderOpen, FolderPlus, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 
 const UNFILED_ID = null;
 
@@ -27,7 +27,6 @@ export function CourseSelector() {
     courseList,
     folders,
     courseGrades,
-    account,
     isHydrated,
     createCourse,
     switchCourse,
@@ -214,12 +213,15 @@ export function CourseSelector() {
                         className="h-7 px-2 text-xs"
                         value={editingFolderName}
                         onChange={(event) => setEditingFolderName(event.target.value)}
-                        onBlur={() => {
-                          if (editingFolderName.trim()) renameFolder(folder.id!, editingFolderName.trim());
-                          setEditingFolderId(null);
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") setEditingFolderId(null);
                         }}
                         aria-label="Folder name"
                       />
+                      <div className="mt-1 flex gap-1">
+                        <Button type="submit" size="sm" className="h-7" disabled={!editingFolderName.trim()}>Save</Button>
+                        <Button type="button" variant="ghost" size="sm" className="h-7" onClick={() => setEditingFolderId(null)}>Cancel</Button>
+                      </div>
                     </form>
                   ) : (
                     <CollapsibleTrigger asChild>
@@ -242,43 +244,47 @@ export function CourseSelector() {
                     {folderAverage(folder.id)}
                   </span>}
                   {!isCollapsed && !folder.isUnfiled && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 shrink-0 text-muted-foreground"
-                        aria-label={`Rename ${folder.name}`}
-                        title={`Rename ${folder.name}`}
-                        onClick={() => {
-                          setEditingFolderId(folder.id);
-                          setEditingFolderName(folder.name);
-                          setExpandedFolders((current) => ({ ...current, [folder.id!]: true }));
-                        }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" aria-label={`Delete ${folder.name}`} title={`Delete ${folder.name}`}>
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete “{folder.name}”?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              Delete this folder? Its {rows.length === 1 ? "course will" : "courses will"} be moved to Unfiled. Course data will not be deleted.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteFolder(folder.id!)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-                              Delete folder
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </>
+                    <details className="relative shrink-0">
+                      <summary className="flex h-7 w-7 cursor-pointer list-none items-center justify-center rounded-md text-muted-foreground hover:bg-accent" aria-label={`Folder actions for ${folder.name}`} title="Folder actions">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </summary>
+                      <div className="absolute right-0 z-20 mt-1 w-36 rounded-md border bg-popover p-1 shadow-md">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-start"
+                          onClick={(event) => {
+                            event.currentTarget.closest("details")?.removeAttribute("open");
+                            setEditingFolderId(folder.id);
+                            setEditingFolderName(folder.name);
+                            setExpandedFolders((current) => ({ ...current, [folder.id!]: true }));
+                          }}
+                        >
+                          <Pencil className="mr-2 h-3.5 w-3.5" /> Rename folder
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="sm" className="w-full justify-start text-destructive">
+                              <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete folder
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete “{folder.name}”?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Delete this folder? Its {rows.length === 1 ? "course will" : "courses will"} be moved to Unfiled. Course data will not be deleted.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => deleteFolder(folder.id!)} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                                Delete folder
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </details>
                   )}
                 </div>
 
@@ -341,19 +347,8 @@ export function CourseSelector() {
 
       {announcement && <p className="sr-only" role="status" aria-live="polite">{announcement}</p>}
 
-      <div className="mt-auto flex items-center gap-2 border-t px-3 py-3">
-        {isHydrated && !account ? (
-          <Button asChild variant="ghost" className={isCollapsed ? "mx-auto h-9 w-9 p-0" : "w-full justify-start"}>
-            <Link href="/login" aria-label="Sign In" title={isCollapsed ? "Sign In" : undefined}>
-              <LogIn className={isCollapsed ? "h-4 w-4" : "mr-2 h-4 w-4"} />
-              <span className={isCollapsed ? "sr-only" : ""}>Sign In</span>
-            </Link>
-          </Button>
-        ) : account ? (
-          <div className={`min-w-0 flex-1 truncate px-2 text-xs text-muted-foreground ${isCollapsed ? "sr-only" : ""}`} title={account.email}>{account.email}</div>
-        ) : (
-          <div className="h-9" />
-        )}
+      <div className="mt-auto border-t px-3 py-3">
+        <AccountControls compact={isCollapsed} />
       </div>
 
     </aside>

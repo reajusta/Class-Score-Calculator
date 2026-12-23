@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useCourse } from "@/hooks/use-course";
 
 /** Sign-in link, or the signed-in email with Account, Admin and Sign out. */
-export function AccountControls({ hideSignIn = false }: { hideSignIn?: boolean }) {
+export function AccountControls({ hideSignIn = false, compact = false }: { hideSignIn?: boolean; compact?: boolean }) {
   const { account, isHydrated, signOut } = useCourse();
   const [signingOut, setSigningOut] = React.useState(false);
 
@@ -26,21 +26,21 @@ export function AccountControls({ hideSignIn = false }: { hideSignIn?: boolean }
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-sm text-muted-foreground max-w-[14rem] truncate" title={account.email}>
+    <div className="flex flex-col gap-2">
+      {!compact && <span className="truncate px-2 text-xs text-muted-foreground" title={account.email}>
         {account.email}
-      </span>
+      </span>}
       <Button asChild variant="outline" size="default">
         <Link href="/account">
           <User className="h-4 w-4 mr-1" />
-          <span className="hidden sm:inline">Account</span>
+          <span className={compact ? "sr-only" : ""}>Account</span>
         </Link>
       </Button>
       {account.isAdmin && (
         <Button asChild variant="outline" size="default">
           <Link href="/admin">
             <Shield className="h-4 w-4 mr-1" />
-            <span className="hidden sm:inline">Admin</span>
+            <span className={compact ? "sr-only" : ""}>Admin</span>
           </Link>
         </Button>
       )}
@@ -54,7 +54,7 @@ export function AccountControls({ hideSignIn = false }: { hideSignIn?: boolean }
         }}
       >
         <LogOut className="h-4 w-4 mr-1" />
-        <span className="hidden sm:inline">{signingOut ? "Signing out…" : "Sign out"}</span>
+        <span className={compact ? "sr-only" : ""}>{signingOut ? "Signing out…" : "Sign out"}</span>
       </Button>
     </div>
   );
@@ -84,6 +84,8 @@ export function SyncStatusLine() {
       </p>
     );
   }
+  if (syncStatus !== "saving") return null;
+
   return (
     <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
       {syncStatus === "saving" ? (

@@ -25,7 +25,6 @@ import {
 import { exportCourseJSON, exportAssignmentsCSV } from "@/lib/export";
 import { importCourseFromFile, formatValidationErrors } from "@/lib/import";
 import {
-  AccountControls,
   ImportLocalCoursesBanner,
   SyncStatusLine,
 } from "@/components/auth/account-controls";
@@ -145,11 +144,10 @@ export function CourseHeader({ theme, setTheme }: CourseHeaderProps) {
               )}
             </Button>
 
-            <AccountControls hideSignIn />
           </div>
         </div>
 
-        <div className="mt-3 space-y-3">
+        <div className="space-y-3 empty:hidden [&:not(:empty)]:mt-3">
           <SyncStatusLine />
           <ImportLocalCoursesBanner />
         </div>
