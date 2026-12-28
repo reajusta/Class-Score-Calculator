@@ -206,46 +206,81 @@ Each record is a JSON object in the Filebase bucket:
 | `MAIL_FROM` | Production | Sender address for reset emails, e.g. `Class Score Calculator <noreply@yourdomain>` |
 | `TRUST_PROXY` | On Vercel | `true` to rate-limit by the client IP in `X-Forwarded-For`, which Vercel sets |
 | `NEXT_BASE_PATH` | At build time | Only if the app is served under a sub-path. Leave empty on Vercel. |
-| `FILEBASE_ENDPOINT` | Optional | Defaults to `https://s3.filebase.com` |
+| `FILEBASE_ENDPOINT` | Production | `https://s3.filebase.io` for the S3-compatible storage tier |
 | `SERVER_ACTIONS_ALLOWED_ORIGINS` | Only if forms fail with an origin error | Extra hosts allowed to submit forms, comma-separated |
 | `LEGACY_DATABASE_URL` | Migration only | The old MySQL database, read by `npm run migrate:filebase` |
 
-## Deploying to Vercel
+## Deploying with the Vercel Dashboard
 
-1. **Create a Filebase bucket** (S3, not IPFS) and an access key with access to it.
+This project is a Next.js app. Deploy it from the Vercel website and connect the Git repository so pushes to the production branch deploy automatically. Vercel's current dashboard flow is documented in [Deploying Git Repositories](https://vercel.com/docs/git).
 
-2. **Check the bucket** supports what the app relies on. With `FILEBASE_TEST_BUCKET` and the keys in `.env.local`, run the live test. It should report 4 passed, not skipped:
+### 1. Prepare Filebase
 
-   ```bash
-   npx vitest run src/lib/storage/filebase.live.test.ts
-   ```
+1. In Filebase, create a bucket for application data. Choose **S3-compatible storage**, not an IPFS bucket.
+2. Open **Access Keys** and create or copy an access key and its matching secret key.
+3. Keep the bucket name and keys available for the Vercel setup. Do not put secret values in Git or in this README.
 
-3. **Create the Vercel project.** Install the CLI with `npm i -g vercel`, then in the project folder run `vercel` and follow the prompts. Vercel detects Next.js; keep the default build settings.
+For the general S3-compatible storage tier, this app should use `https://s3.filebase.io`. Filebase documents `https://s3.filebase.com` for IPFS-backed buckets. See the [Filebase endpoint guide](https://filebase.com/docs/ipfs/overview/).
 
-4. **Install command:** use Vercel’s default `npm install` (or `npm ci` if configured). The Node type version satisfies Vitest’s peer dependency.
+### 2. Import the repository in Vercel
 
-5. **Add the environment variables** from the table above under Project Settings > Environment Variables, for Production. Leave `NEXT_BASE_PATH` unset.
+1. Sign in at [vercel.com](https://vercel.com/) and choose the team that should own the project.
+2. From the dashboard, choose **Create New**, then **Project**.
+3. Under **Import Git Repository**, choose the Git provider and repository that contains this app. Connect the provider if Vercel asks.
+4. On **Configure Project**, set the project name. Keep **Framework Preset** as **Next.js** and **Root Directory** as the repository root, where `package.json` is located.
+5. Leave the build and output settings at their Next.js defaults. Vercel detects the build command and output automatically.
 
-6. **Deploy to production:**
+### 3. Add the production environment variables
 
-   ```bash
-   vercel --prod
-   ```
+On the project configuration page, expand **Environment Variables**. Add the variables below one at a time. If that section is not available during import, deploy once, then open **Project → Settings → Environment Variables → Add New**.
 
-7. **Make yourself an admin:** sign up on the live site, then run `npm run make-admin -- you@example.com` locally with the same Filebase settings and `AUTH_SECRET` in `.env.local`.
+Choose **Secret** for credentials and tokens. Choose **Config** for non-sensitive settings. Select **Production** for each required variable. Also select **Preview** if preview deployments should use the same services and data.
 
-`vercel.json` schedules the cleanup job once a day. Vercel Cron runs on every plan; on the Hobby plan, the run time within the hour isn't exact.
+| Key | Type | Value |
+| --- | --- | --- |
+| `FILEBASE_ACCESS_KEY` | Secret | The access key from Filebase |
+| `FILEBASE_SECRET_KEY` | Secret | The matching secret key from Filebase |
+| `FILEBASE_BUCKET` | Config | The exact bucket name created in Filebase |
+| `FILEBASE_ENDPOINT` | Config | `https://s3.filebase.io` |
+| `AUTH_SECRET` | Secret | A random value with at least 32 characters. Generate it with `openssl rand -base64 48` and keep it unchanged after accounts exist. |
+| `CRON_SECRET` | Secret | A separate random value. Vercel uses it to authorize the scheduled cleanup route. |
 
-### After deploying, check
+The app can start without email settings, but password reset emails require SMTP. Add these if you want password reset to work:
 
-- [ ] Sign up, and the header shows your email
-- [ ] Add a course, sign out, sign in, and the course is still there
-- [ ] Sign in from a second browser and see the same course
-- [ ] Change your password, and the second browser is signed out
-- [ ] "Forgot password" sends an email, and the link works once
-- [ ] The Admin page lists accounts after `make-admin`
-- [ ] Vercel's logs show `AUTH_SIGNUP` and `AUTH_LOGIN_SUCCESS` lines, with no emails or passwords
-- [ ] In Vercel > Settings > Cron Jobs, run the cleanup job once and confirm it returns `{"deleted": …}`
+| Key | Type | Value |
+| --- | --- | --- |
+| `MAIL_TRANSPORT` | Config | `smtp` |
+| `SMTP_HOST` | Config | Your email provider's SMTP hostname |
+| `SMTP_PORT` | Config | Usually `587` for STARTTLS or `465` for implicit TLS |
+| `SMTP_USER` | Secret | SMTP username |
+| `SMTP_PASS` | Secret | SMTP password or provider token |
+| `SMTP_SECURE` | Config | `true` for port `465`, otherwise `false` |
+| `MAIL_FROM` | Config | Sender address accepted by your email provider |
+
+Click **Save** after adding each variable. Vercel applies environment variable changes to new deployments, so redeploy after changing them. See [Managing Environment Variables](https://vercel.com/docs/environment-variables/managing-environment-variables).
+
+### 4. Deploy
+
+1. Review the project settings and choose **Deploy**.
+2. Wait for the deployment to finish. Open the generated `.vercel.app` URL and confirm the calculator loads.
+3. Copy the production URL. Add `APP_URL` under **Project → Settings → Environment Variables** with that URL as its value, select **Production**, and save. For example, use `https://your-project.vercel.app` with no trailing slash.
+4. Redeploy so the production functions receive `APP_URL`. In **Deployments**, open the latest deployment's **⋯** menu and choose **Redeploy**, or push a new commit to the production branch.
+
+`APP_URL` is used to create password reset links. If you use a custom domain, set it to the public URL where users will sign in.
+
+### 5. Check the deployed app
+
+1. Open the production URL and create an account. The first successful sign-up writes the user and email index to Filebase.
+2. Sign out, then sign in again to confirm the account and session work.
+3. Create a course, refresh the page, and confirm the course is still available.
+4. If password reset is configured, request a reset email and follow its link.
+5. In **Project → Logs**, inspect the latest requests if an action fails. Do not share Filebase keys or secret values in logs or screenshots.
+
+The project includes a daily cleanup schedule in `vercel.json`. Vercel runs the scheduled route using `CRON_SECRET`.
+
+### Updating the deployment
+
+With the repository connected, push changes to the configured production branch. Vercel builds and deploys the new commit. To redeploy from the dashboard, open **Deployments**, choose the deployment's **⋯** menu, then **Redeploy**. Environment variable changes require a new deployment to take effect.
 
 ## Moving Accounts from MySQL
 
