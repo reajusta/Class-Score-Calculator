@@ -83,42 +83,42 @@ export function ResultsSummary() {
 
   return (
     <div className="space-y-4" role="region" aria-label="Grade Summary">
-      {/* Main Grade Display */}
+      {/* Main Points Earned Display */}
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
-            <Award className="h-5 w-5" />
-            Current Grade
+            <Percent className="h-5 w-5" />
+            Points Earned
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-baseline gap-3">
-            <span 
-              className="text-5xl font-bold tabular-nums"
-              aria-label={`Current grade: ${currentGrade !== null ? `${currentGrade.toFixed(2)} percent` : 'Not available'}`}
-            >
-              {currentGrade !== null ? currentGrade.toFixed(2) : "—"}
+            <span className="text-5xl font-bold tabular-nums">
+              {weightedPointsEarned.toFixed(2)}
             </span>
-            <span className="text-2xl text-muted-foreground">%</span>
+            <span className="text-2xl text-muted-foreground">/ 100</span>
           </div>
-          <p className="text-sm text-muted-foreground mt-2">
-            Based on {completedWeight.toFixed(1)}% of coursework completed
+          <p className="mt-2 text-sm text-muted-foreground">
+            Weighted points earned toward your final course grade
           </p>
         </CardContent>
       </Card>
 
       {/* Stats Grid */}
       <div className="grid grid-cols-2 gap-3">
-        {/* Weighted Points Earned */}
+        {/* Current Grade */}
         <Card>
           <CardContent className="pt-4 pb-3">
-            <div className="flex items-center gap-2 text-muted-foreground mb-1">
-              <Percent className="h-4 w-4" />
-              <span className="text-xs font-medium uppercase tracking-wide">Points Earned</span>
+            <div className="mb-1 flex items-center gap-2 text-muted-foreground">
+              <Award className="h-4 w-4" />
+              <span className="text-xs font-medium uppercase tracking-wide">Current Grade</span>
             </div>
             <p className="text-2xl font-semibold tabular-nums">
-              {weightedPointsEarned.toFixed(1)}
-              <span className="text-base text-muted-foreground"> / 100</span>
+              {currentGrade !== null ? currentGrade.toFixed(2) : "—"}
+              {currentGrade !== null && <span className="text-base text-muted-foreground">%</span>}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Based on {completedWeight.toFixed(1)}% completed
             </p>
           </CardContent>
         </Card>
