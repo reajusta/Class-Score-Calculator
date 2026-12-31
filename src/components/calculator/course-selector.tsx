@@ -17,7 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Calculator, ChevronDown, ChevronLeft, ChevronRight, Folder, FolderOpen, FolderPlus, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Folder, FolderOpen, FolderPlus, GripVertical, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 
 const UNFILED_ID = null;
 
@@ -119,11 +119,8 @@ export function CourseSelector() {
   return (
     <aside className={`flex max-h-[55vh] w-full shrink-0 flex-col border-b bg-card transition-[width] duration-200 md:sticky md:top-0 md:h-screen md:max-h-none md:border-b-0 md:border-r ${isCollapsed ? "md:w-16" : "md:w-64"}`}>
       <div className={`flex items-center px-3 pb-4 pt-4 md:px-3 md:pt-5 ${isCollapsed ? "flex-col gap-2" : "justify-between gap-2"}`}>
-        <div className={`flex items-center gap-3 ${isCollapsed ? "justify-center" : "min-w-0"}`}>
-          <div className="rounded-lg bg-primary p-2 text-primary-foreground">
-            <Calculator className="h-5 w-5" />
-          </div>
-          {!isCollapsed && <span className="text-sm font-semibold leading-tight">Class Score<br />Calculator</span>}
+        <div className={`flex items-center ${isCollapsed ? "justify-center" : "min-w-0"}`}>
+          {!isCollapsed && <span className="whitespace-nowrap text-sm font-semibold">Class Score Calculator</span>}
         </div>
         <Button
           variant="ghost"
