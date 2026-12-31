@@ -87,8 +87,8 @@ export function ResultsSummary() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-lg flex items-center gap-2">
-            <Percent className="h-5 w-5" />
-            Points Earned
+            <Award className="h-5 w-5" />
+            Current Grade
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -110,8 +110,8 @@ export function ResultsSummary() {
         <Card>
           <CardContent className="pt-4 pb-3">
             <div className="mb-1 flex items-center gap-2 text-muted-foreground">
-              <Award className="h-4 w-4" />
-              <span className="text-xs font-medium uppercase tracking-wide">Current Grade</span>
+              <Percent className="h-4 w-4" />
+              <span className="text-xs font-medium uppercase tracking-wide">Grade on Completed Work</span>
             </div>
             <p className="text-2xl font-semibold tabular-nums">
               {currentGrade !== null ? currentGrade.toFixed(2) : "—"}
