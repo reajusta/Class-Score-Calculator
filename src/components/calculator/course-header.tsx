@@ -77,7 +77,7 @@ export function CourseHeader({ theme, setTheme }: CourseHeaderProps) {
           {/* Actions */}
           <div className="flex flex-wrap items-center justify-end gap-2">
             {/* Import */}
-            <Button variant="outline" size="default" onClick={handleImportClick}>
+            <Button variant="ghost" size="default" onClick={handleImportClick}>
               <Upload className="h-5 w-5 mr-1" />
               <span className="hidden sm:inline">Import</span>
             </Button>
@@ -91,13 +91,13 @@ export function CourseHeader({ theme, setTheme }: CourseHeaderProps) {
             />
 
             {/* Export JSON */}
-            <Button variant="outline" size="default" onClick={handleExportJSON}>
+            <Button variant="ghost" size="default" onClick={handleExportJSON}>
               <FileJson className="h-5 w-5 mr-1" />
               <span className="hidden sm:inline">Export JSON</span>
             </Button>
 
             {/* Export CSV */}
-            <Button variant="outline" size="default" onClick={handleExportCSV}>
+            <Button variant="ghost" size="default" onClick={handleExportCSV}>
               <FileSpreadsheet className="h-5 w-5 mr-1" />
               <span className="hidden sm:inline">Export CSV</span>
             </Button>
@@ -105,7 +105,7 @@ export function CourseHeader({ theme, setTheme }: CourseHeaderProps) {
             {/* Reset */}
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="default">
+                <Button variant="ghost" size="default">
                   <RotateCcw className="h-5 w-5 mr-1" />
                   <span className="hidden sm:inline">Reset</span>
                 </Button>
@@ -132,7 +132,7 @@ export function CourseHeader({ theme, setTheme }: CourseHeaderProps) {
 
             {/* Theme Toggle */}
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
               onClick={() => setTheme(theme === "light" ? "dark" : "light")}
               aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}

@@ -34,17 +34,14 @@ export function AccountControls({ hideSignIn = false, compact = false }: { hideS
 
   return (
     <div className="flex flex-col gap-2">
-      {!compact && <span className="truncate px-2 text-xs text-muted-foreground" title={account.email}>
-        {account.email}
-      </span>}
-      <Button asChild variant="outline" size="default">
+      <Button asChild variant="ghost" size="default" className="w-full justify-start">
         <Link href="/account">
           <User className="h-4 w-4 mr-1" />
           <span className={compact ? "sr-only" : ""}>Account</span>
         </Link>
       </Button>
       {account.isAdmin && (
-        <Button asChild variant="outline" size="default">
+        <Button asChild variant="ghost" size="default" className="w-full justify-start">
           <Link href="/admin">
             <Shield className="h-4 w-4 mr-1" />
             <span className={compact ? "sr-only" : ""}>Admin</span>
@@ -52,8 +49,9 @@ export function AccountControls({ hideSignIn = false, compact = false }: { hideS
         </Button>
       )}
       <Button
-        variant="outline"
+        variant="ghost"
         size="default"
+        className="w-full justify-start"
         disabled={signingOut}
         onClick={async () => {
           setSigningOut(true);

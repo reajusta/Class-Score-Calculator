@@ -138,14 +138,14 @@ export function CourseSelector() {
       </div>
 
       <div className={`flex flex-col gap-2 pb-3 ${isCollapsed ? "items-center px-2" : "px-3"}`}>
-        <Button className={isCollapsed ? "h-9 w-9 px-0" : "w-full justify-start"} variant="outline" size="sm" onClick={() => {
+        <Button className={isCollapsed ? "h-9 w-9 px-0" : "w-full justify-start"} variant="ghost" size="sm" onClick={() => {
           if (isCollapsed) setIsCollapsed(false);
           setIsCreatingCourse((open) => !open);
         }} disabled={!isHydrated} aria-label="New course" title={isCollapsed ? "New course" : undefined}>
           <Plus className={isCollapsed ? "h-4 w-4" : "mr-2 h-4 w-4"} />
           <span className={isCollapsed ? "sr-only" : ""}>New course</span>
         </Button>
-        <Button className={isCollapsed ? "h-9 w-9 px-0" : "w-full justify-start"} variant="outline" size="sm" onClick={() => {
+        <Button className={isCollapsed ? "h-9 w-9 px-0" : "w-full justify-start"} variant="ghost" size="sm" onClick={() => {
           if (isCollapsed) setIsCollapsed(false);
           setIsCreatingFolder((open) => !open);
         }} disabled={!isHydrated} aria-label="New folder" title={isCollapsed ? "New folder" : undefined}>
